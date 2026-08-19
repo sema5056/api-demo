@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API demo</title>
+</head>
+<body>
+<h1>Todo API</h1>
+<input
+        type="text"
+        id="searchInput"
+        placeholder="Поиск по названию..."
+>
+<button id="refreshButton">
+    Обновить
+</button>
+<p id="status"></p>
+<div id="todoList"></div>
+<button id="prevButton">
+    Предыдущие 10
+</button>
+<span id="pageInfo">
+        Страница 1
+    </span>
+<button id="nextButton">
+    Следующие 10
+</button>
+<script>
+    const API_URL="https://jsonplaceholder.typicode.com/todos";
+    let todos=[];
+    let currentPage=1;
+    const itemsPerPage=10;
+    const todoList=document.getElementById("todoList");
+    const nextButton=document.getElementById("nextButton");
+    const refreshButton=document.getElementById("refreshButton");
+    const prevButton=document.getElementById("prevButton");
+    const pageInfo=document.getElementById("pageInfo");
+    const searchInput=document.getElementById("searchInput");
+    const status=document.getElementById("status");
+    function renderTodos(){
+        const searchText=searchInput.value.toLowerCase().trim();
+        const filteredTodos=todos.filter(function(todo){
+            return todo.title.toLowerCase().includes(searchText);
+        });
+        const startIndex=(currentPage-1)*itemsPerPage;
+        const endIndex=startIndex+itemsPerPage;
+        const pageTodos=filteredTodos.slice(startIndex, endIndex);
+        const totalPages=Math.ceil(filteredTodos.length/itemsPerPage);
+        todoList.innerHTML="";
+        pageTodos.forEach(function(todo){
+            todoList.innerHTML+=`<p>${todo.title}</p>`
+        });
+        pageInfo.textContent=`Страница ${currentPage} из ${totalPages}`;
+        prevButton.disabled=currentPage===1;
+        nextButton.disabled=currentPage===totalPages;
+    }
+    function loadTodos() {
+        status.textContent = "Зaгрузка...";
+        fetch(API_URL)
+            .then(function (response) {
+               if(!response.ok){
+                   throw new Error("Ошибка сервера:"+response.status);
+               }
+               return response.json();
+            })
+            .then(function (data) {
+                todos = data;
+                status.textContent = "";
+                currentPage = 1;
+                renderTodos();
+            })
+
+            .catch(function (error) {
+                console.error("Ошибка:", error);
+                status.textContent = "Не удалось загрузить данные. Проверьте подключение к интернету.";
+            });
+    }
+    nextButton.addEventListener("click", function(){
+        currentPage=currentPage+1;
+        renderTodos();
+    });
+    prevButton.addEventListener("click", function(){
+        if(currentPage>1){
+            currentPage=currentPage-1;
+            renderTodos();
+        }
+    });
+    searchInput.addEventListener("input",function(){
+        currentPage=1;
+        renderTodos();
+    });
+    refreshButton.addEventListener("click",function(){
+        loadTodos();
+    });
+    loadTodos();
+</script>
+</body>
+</html>
